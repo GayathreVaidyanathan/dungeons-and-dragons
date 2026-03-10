@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Dungeon Master Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <!-- INTRO SCREEN -->
+  <div id="intro-screen" class="screen active">
+    <div class="intro-container">
+      <div class="rune-border"></div>
+      <h1 class="title-main">The Dungeon<br>Master Engine</h1>
+      <p class="title-sub">A Multi-Agent Fantasy Oracle</p>
+      <div class="divider">⟡ ── ✦ ── ⟡</div>
+
+      <div class="form-group">
+        <label>Your Name, Adventurer</label>
+        <input type="text" id="char-name" placeholder="e.g. Aldric" maxlength="30"/>
+      </div>
+
+      <div class="form-group">
+        <label>Your Class</label>
+        <div class="class-grid">
+          <button class="class-btn active" data-class="Ranger">🏹 Ranger</button>
+          <button class="class-btn" data-class="Wizard">🔮 Wizard</button>
+          <button class="class-btn" data-class="Rogue">🗡️ Rogue</button>
+          <button class="class-btn" data-class="Paladin">⚔️ Paladin</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Choose Your World</label>
+        <div class="archetype-grid">
+          <button class="archetype-btn active" data-archetype="high_fantasy">
+            <span class="arch-icon">🏰</span>
+            <span class="arch-name">High Fantasy</span>
+            <span class="arch-desc">Tolkien & GRRM</span>
+          </button>
+          <button class="archetype-btn" data-archetype="dark_gritty">
+            <span class="arch-icon">🌑</span>
+            <span class="arch-name">Dark & Gritty</span>
+            <span class="arch-desc">Sanderson & Abercrombie</span>
+          </button>
+          <button class="archetype-btn" data-archetype="seafaring">
+            <span class="arch-icon">🌊</span>
+            <span class="arch-name">Seafaring</span>
+            <span class="arch-desc">Norse & Greek myths</span>
+          </button>
+          <button class="archetype-btn" data-archetype="whimsical">
+            <span class="arch-icon">🍄</span>
+            <span class="arch-name">Whimsical</span>
+            <span class="arch-desc">Pratchett & Le Guin</span>
+          </button>
+        </div>
+      </div>
+
+      <button id="begin-btn" class="begin-btn">Begin Your Legend</button>
+      <div class="rune-border bottom"></div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <!-- Vignette flash overlay for damage/heal -->
+    <div id="vignette-flash" class="vignette-flash"></div>
+
+    <!-- 💾 SAVE/LOAD MODAL -->
+    <div id="save-modal" class="modal-overlay" style="display:none">
+      <div class="modal-box">
+        <div class="modal-title" id="modal-title">💾 Save Game</div>
+
+        <!-- Save panel -->
+        <div id="save-panel">
+          <input type="text" id="save-name-input" class="modal-input"
+                 placeholder="Name your save... e.g. Before the Boss Fight"
+                 maxlength="60"/>
+          <div id="save-error-msg" style="color:#c0392b;font-size:0.7rem;font-family:var(--font-body);margin-top:0.4rem;min-height:1rem;"></div>
+          <div class="modal-buttons">
+            <button class="modal-btn primary" id="confirm-save-btn">Save</button>
+            <button class="modal-btn" id="close-modal-btn">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Load panel -->
+        <div id="load-panel" style="display:none">
+          <div id="saves-list" class="saves-list">
+            <div class="saves-empty">No saves yet...</div>
+          </div>
+          <div class="modal-buttons">
+            <button class="modal-btn" id="close-load-btn">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🎲 DICE ROLL OVERLAY — Three.js 3D d20 -->
+    <div id="dice-overlay" class="dice-overlay">
+      <div class="dice-container">
+        <canvas id="dice-canvas" width="220" height="220"></canvas>
+        <div class="dice-label" id="dice-label">Rolling...</div>
+        <div class="dice-result-text" id="dice-result-text"></div>
+      </div>
+    </div>
+
+    <!-- Left Panel: Character Sheet -->
+    <aside class="panel left-panel">
+      <div class="panel-header">📜 Character</div>
+      <div class="char-info">
+        <div class="char-name" id="display-name">—</div>
+        <div class="char-class" id="display-class">—</div>
+        <div class="char-world" id="display-world">—</div>
+      </div>
+      <div class="divider-small">— ✦ —</div>
+
+      <!-- ❤️ HEALTH BAR -->
+      <div class="panel-header">❤️ Vitality</div>
+      <div class="health-section">
+        <div class="health-numbers">
+          <span id="hp-current">100</span>
+          <span class="hp-divider">/</span>
+          <span id="hp-max">100</span>
+          <span class="hp-label">HP</span>
+        </div>
+        <div class="health-bar-track">
+          <div class="health-bar-fill" id="health-bar-fill"></div>
+        </div>
+        <div class="health-status" id="health-status">Unscathed</div>
+      </div>
+
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">🎒 Inventory</div>
+      <ul id="inventory-list" class="inventory-list">
+        <li>a worn map</li>
+        <li>a small coin pouch</li>
+        <li>a family heirloom</li>
+      </ul>
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">👥 People Met</div>
+      <div id="npc-roster" class="npc-roster">
+        <div class="npc-empty">No one met yet...</div>
+      </div>
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">📍 Location</div>
+      <div id="display-location" class="location-text">...</div>
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">🗺️ Map</div>
+      <div class="map-container">
+        <canvas id="map-canvas" width="200" height="200"></canvas>
+      </div>
+      <div class="divider-small">— ✦ —</div>
+      <div class="save-controls">
+        <button class="save-btn" id="save-btn" title="Save game">💾 Save</button>
+        <button class="save-btn secondary" id="load-btn" title="Load game">📂 Load</button>
+        <button class="save-btn secondary" id="export-btn" title="Export story">📜 Export</button>
+        <button class="save-btn secondary" id="export-btn" title="Export as story">📜</button>
+        <button class="save-btn secondary" id="export-btn" title="Export as story">📜 Export</button>
+      </div>
+      <div class="divider-small">— ✦ —</div>
+      <div class="turn-counter">Turn: <span id="turn-count">0</span></div>
+
+      <!-- 🎵 MUSIC CONTROLS -->
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">🎵 Ambience</div>
+      <div class="music-controls">
+        <button id="music-toggle" class="music-btn" title="Toggle music">
+          <span id="music-icon">🔇</span>
+          <span id="music-label">Off</span>
+        </button>
+        <div class="volume-row">
+          <span class="vol-icon">🔈</span>
+          <input type="range" id="volume-slider" min="0" max="100" value="40" class="volume-slider"/>
+          <span class="vol-icon">🔊</span>
+        </div>
+        <div class="music-mood" id="music-mood">— silent —</div>
+      </div>
+
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">🎙️ Narration</div>
+      <div class="voice-controls">
+        <button id="voice-toggle" class="voice-btn" title="Toggle narration voice">
+          <span id="voice-icon">🔇</span>
+          <span id="voice-label">Voice Off</span>
+        </button>
+        <div class="volume-row">
+          <span class="vol-icon">🐢</span>
+          <input type="range" id="voice-rate" min="1" max="10" value="4" class="volume-slider" title="Speaking rate"/>
+          <span class="vol-icon">🐇</span>
+        </div>
+        <div class="voice-status" id="voice-status">— silent —</div>
+      </div>
+    </aside>
+
+    <!-- Main: Scroll / Story -->
+    <main class="main-area">
+      <div class="scroll-header">
+        <h2 id="scroll-title">The Chronicle</h2>
+      </div>
+      <div id="story-scroll" class="story-scroll">
+        <div class="opening-text" id="opening-text"></div>
+      </div>
+
+      <!-- Action Input -->
+      <div class="action-bar">
+        <div class="action-prompt">What do you do?</div>
+        <div class="action-input-row">
+          <input type="text" id="action-input" placeholder="Describe your action..." maxlength="200" disabled/>
+          <button id="action-btn" disabled>⚔ Act</button>
+        </div>
+        <div class="action-hint">Press Enter or click Act • Be specific for better results</div>
+      </div>
+    </main>
+
+    <!-- Right Panel: Agent Council -->
+    <aside class="panel right-panel">
+      <div class="panel-header">🧙 The Council</div>
+      <div class="council-list" id="council-list">
+        <div class="agent-card" id="agent-World-Builder">
+          <div class="agent-icon">🌍</div>
+          <div class="agent-info">
+            <div class="agent-name">World-Builder</div>
+            <div class="agent-role">Lore & Continuity</div>
+          </div>
+          <div class="agent-status idle">idle</div>
+        </div>
+        <div class="agent-card" id="agent-Rules-Keeper">
+          <div class="agent-icon">🎲</div>
+          <div class="agent-info">
+            <div class="agent-name">Rules Keeper</div>
+            <div class="agent-role">Dice & Mechanics</div>
+          </div>
+          <div class="agent-status idle">idle</div>
+        </div>
+        <div class="agent-card" id="agent-Dungeon-Master">
+          <div class="agent-icon">🎭</div>
+          <div class="agent-info">
+            <div class="agent-name">Dungeon Master</div>
+            <div class="agent-role">Narrator & World Voice</div>
+          </div>
+          <div class="agent-status idle">idle</div>
+        </div>
+        <div class="agent-card" id="agent-NPC-Voice">
+          <div class="agent-icon">🔮</div>
+          <div class="agent-info">
+            <div class="agent-name">NPC Voice</div>
+            <div class="agent-role">Characters & Dialogue</div>
+          </div>
+          <div class="agent-status idle">idle</div>
+        </div>
+        <div class="agent-card" id="agent-Story-Arc">
+          <div class="agent-icon">🧵</div>
+          <div class="agent-info">
+            <div class="agent-name">Story Arc</div>
+            <div class="agent-role">Narrative & Destiny</div>
+          </div>
+          <div class="agent-status idle">idle</div>
+        </div>
+      </div>
+
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">👿 Threat Level</div>
+      <div class="threat-section">
+        <div class="threat-numbers">
+          <span id="threat-value">0</span>
+          <span class="threat-label">/ 100</span>
+        </div>
+        <div class="threat-bar-track">
+          <div class="threat-bar-fill" id="threat-bar-fill"></div>
+        </div>
+        <div class="threat-status" id="threat-status">All is quiet...</div>
+      </div>
+      <!-- Villain leak omen -->
+      <div class="villain-leak" id="villain-leak" style="display:none"></div>
+
+      <div class="divider-small">— ✦ —</div>
+      <div class="panel-header">⚡ Pipeline</div>
+      <div class="pipeline-visual" id="pipeline-visual">
+        <div class="pipe-step" id="pipe-0">🌍</div>
+        <div class="pipe-arrow">↓</div>
+        <div class="pipe-step" id="pipe-1">🎲</div>
+        <div class="pipe-arrow">↓</div>
+        <div class="pipe-step" id="pipe-2">🎭</div>
+        <div class="pipe-arrow">↓</div>
+        <div class="pipe-step" id="pipe-3">🔮</div>
+        <div class="pipe-arrow">↓</div>
+        <div class="pipe-step" id="pipe-4">🧵</div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="gameover-screen" class="screen gameover-screen">
+    <div class="gameover-container">
+      <div class="gameover-skull">💀</div>
+      <h2 class="gameover-title">You Have Fallen</h2>
+      <p class="gameover-sub">Your legend ends here... for now.</p>
+      <div class="divider">⟡ ── ✦ ── ⟡</div>
+      <div class="gameover-epitaph" id="gameover-epitaph">
+        The world forgets no hero who dared to venture forth.
+      </div>
+      <button id="restart-btn" class="begin-btn" style="margin-top:2rem;">
+        ↺ Begin Anew
+      </button>
+    </div>
+  </div>
+
+  <script src="/static/game.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</body>
+</html>
